@@ -1,4 +1,4 @@
-# evalforge
+# evalforge-harness
 
 A lightweight, framework-agnostic evaluation harness for LLM agents:
 declarative Python test cases, pluggable judges, and Markdown reports
