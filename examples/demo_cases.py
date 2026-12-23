@@ -6,7 +6,6 @@ Run it with:
 """
 
 from evalforge import case, check
-from evalforge.judges import check as _c  # noqa: F401  (check re-export)
 
 
 @case(id="summarize-short")
