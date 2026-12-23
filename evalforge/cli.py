@@ -3,7 +3,8 @@
 Usage:
 
     evalforge run examples.demo_cases --agent examples.toy_agent:run
-    evalforge run examples.demo_cases --agent my_agent:run --json --save results.json
+    evalforge run my_cases --agent my_agent:run --grader my_graders:grade
+    evalforge run my_cases --agent my_agent:run --json --save results.json
     evalforge diff results_old.json results_new.json
 
 `run` exits nonzero when any case fails, so it can gate CI pipelines.
@@ -38,6 +39,8 @@ def main(argv: list[str] | None = None) -> int:
     run_parser.add_argument("suite", help="Module path containing @case definitions, e.g. examples.demo_cases")
     run_parser.add_argument("--agent", required=True, help="Agent callable as module:function")
     run_parser.add_argument("--workers", type=int, default=4, help="Concurrent cases (default 4)")
+    run_parser.add_argument("--grader", metavar="SPEC",
+                            help="module:function grader for llm_rubric checks (output, criteria) -> (score, explanation)")
     run_parser.add_argument("--json", dest="as_json", action="store_true", help="Print results as JSON")
     run_parser.add_argument("--save", metavar="FILE", help="Also write JSON results to FILE")
 
@@ -49,6 +52,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "run":
         agent = _load_callable(args.agent)
+        if args.grader:
+            from .llm_judge import configure
+            configure(args.grader)
         results = runner.run(module=args.suite, agent=agent, max_workers=args.workers)
         if args.as_json:
             print(json.dumps(runner.results_to_dicts(results), indent=2))

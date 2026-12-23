@@ -78,7 +78,42 @@ Deterministic, no LLM required:
 | `tool_called` | the trace shows a call to `tool` (matching `args_contain`) |
 | `not_called` | the trace shows no call to any tool in `tools` |
 
-Custom judges are one class away:
+## LLM-as-judge (`llm_rubric`)
+
+For fuzzy criteria such as factuality or tone, the `llm_rubric` judge
+delegates scoring to a grader you provide. The grader receives the
+agent output and the criteria, and returns a (score, explanation) pair
+on a 0-5 scale; the check passes when the score reaches `threshold`
+(default 4):
+
+```python
+check.llm_rubric(criteria="Preserves the key facts", threshold=4)
+```
+
+The library ships no SDK dependency. Plug in any grader:
+
+```python
+import evalforge.llm_judge as llm_judge
+
+def my_grader(output: str, criteria: str) -> tuple[float, str]:
+    ...call your LLM of choice...
+    return score, reasoning
+
+llm_judge.set_grader(my_grader)
+```
+
+or from the CLI:
+
+```bash
+evalforge run my_cases --agent my_agent:run --grader my_graders:grade
+```
+
+A grader error, or running without any grader configured, fails the
+check with an explanatory detail rather than crashing the run.
+
+## Custom judges
+
+Any other check is one class away:
 
 ```python
 from evalforge.judges import Judge, register_judge
@@ -91,13 +126,11 @@ class NoShouting(Judge):
         return self.result(ratio <= upper_ratio, f"uppercase ratio {ratio:.2f}")
 ```
 
-An `llm_rubric` judge for fuzzy criteria is planned; see the issue
-tracker.
-
 ## Project layout
 
 - `evalforge/case.py`: data model and the `@case` decorator.
 - `evalforge/judges.py`: judge base class, registry, built-in judges.
+- `evalforge/llm_judge.py`: grader configuration for `llm_rubric`.
 - `evalforge/runner.py`: execution engine (concurrency, error capture).
 - `evalforge/report.py`: Markdown report and run diffing.
 - `evalforge/cli.py`: the `evalforge` command.
