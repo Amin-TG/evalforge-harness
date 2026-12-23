@@ -18,6 +18,9 @@ Adding a custom judge is three steps:
             letters = [c for c in result.output if c.isalpha()]
             ratio = sum(c.isupper() for c in letters) / max(len(letters), 1)
             return self.result(ratio <= upper_ratio, f"uppercase ratio {ratio:.2f}")
+
+The one LLM-backed judge, `llm_rubric`, delegates grading to a grader
+callable configured via :mod:`evalforge.llm_judge`; see that module.
 """
 
 from __future__ import annotations
@@ -185,6 +188,33 @@ class NotCalled(Judge):
         return self.result(not called, f"forbidden calls: {called}" if called else "clean")
 
 
+@register_judge("llm_rubric")
+class LlmRubric(Judge):
+    """Passes when a grader LLM scores the output at or above `threshold`.
+
+    The grader is configured via :mod:`evalforge.llm_judge` (globally,
+    with :func:`evalforge.llm_judge.set_grader` or `configure`) or
+    per-check, by passing a callable as the `grader` parameter. The
+    grader receives (output, criteria) and returns (score 0-5, explanation).
+    """
+
+    def judge(self, case, result, criteria: str = "", threshold: float = 4.0,
+              grader: Callable[[str, str], tuple[float, str]] | None = None) -> CheckResult:
+        if not criteria:
+            return self.result(False, "no criteria provided")
+        try:
+            if grader is not None:
+                score, detail = grader(result.output, criteria)
+                score, detail = float(score), str(detail)
+            else:
+                from .llm_judge import judge_with_llm
+                score, detail = judge_with_llm(result.output, criteria)
+        except Exception as exc:
+            return self.result(False, f"grader error: {exc}")
+        passed = score >= float(threshold)
+        return self.result(passed, f"score {score:g}, threshold {float(threshold):g}: {detail}")
+
+
 # --- Check builder namespace --------------------------------------------------
 # check.max_length(max_chars=500) -> CheckSpec("max_length", {...})
 
@@ -208,4 +238,5 @@ check = SimpleNamespace(
     no_error=_builder("no_error"),
     tool_called=_builder("tool_called"),
     not_called=_builder("not_called"),
+    llm_rubric=_builder("llm_rubric"),
 )
