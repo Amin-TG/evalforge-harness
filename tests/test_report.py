@@ -35,7 +35,6 @@ def test_failed_check_details_render():
     ]
     out = render_markdown([cr("t", checks, False)])
     assert "max_length: 512 chars (limit 500)" in out
-    assert "llm_rubric" not in out.split("Reason")[1].split("\n", 1)[0] or True
     assert out.count("llm_rubric") == 0
 
 
@@ -50,20 +49,20 @@ def test_diff_categories():
         cr("regressed", [], True),
         cr("fixed", [], False),
         cr("changed", [CheckResult(judge="j", passed=True)], True),
-        cr("added", [], False),
+        cr("removed", [], False),
     ]
     new = [
         cr("regressed", [], False),
         cr("fixed", [], True),
         cr("changed", [CheckResult(judge="j", passed=False)], True),
         cr("added", [], True),
-        cr("removed", [], True),
     ]
     out = diff(old, new)
     assert "## Regressed" in out and "regressed" in out
     assert "## Fixed" in out and "fixed" in out
-    assert "## Changed" in out
-    assert "## Added" in out and "## Removed" in out and "removed" in out
+    assert "## Changed" in out and "changed" in out
+    assert "## Added" in out and "added" in out
+    assert "## Removed" in out and "removed" in out
     assert "No differences" not in out
 
 

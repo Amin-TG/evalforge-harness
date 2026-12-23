@@ -34,15 +34,15 @@ jobs:
         run: |
           set +e
           evalforge run examples.demo_cases --agent examples.toy_agent:run --save results.json | tee report.md
-          code=$?
+          code=${PIPESTATUS[0]}
           echo "exit code: $code"
           test "$code" -eq 1
-          grep -q "Score:\*\* 4/5" report.md
-          grep -q "must-not-crash" report.md
+          grep -q 'Score:\*\* 4/5' report.md
+          grep -q 'must-not-crash' report.md
       - name: Diff two identical runs (expects no differences)
         run: |
           set +e
           evalforge run examples.demo_cases --agent examples.toy_agent:run --json --save r1.json
           evalforge run examples.demo_cases --agent examples.toy_agent:run --json --save r2.json
           evalforge diff r1.json r2.json | tee diff.md
-          grep -q "No differences between runs" diff.md
+          grep -q 'No differences between runs' diff.md
