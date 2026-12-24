@@ -19,7 +19,7 @@ jobs:
       - name: Install package and pytest
         run: pip install -e . pytest
       - name: Run unit tests
-        run: pytest -q
+        run: pytest -q --tb=short
 
   demo:
     runs-on: ubuntu-latest
